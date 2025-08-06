@@ -1,0 +1,742 @@
+﻿<Window x:Class="GDrive_File_Manager.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:local="clr-namespace:GDrive_File_Manager"
+        mc:Ignorable="d"
+        Title="Drive File Manager"
+        Height="800" Width="1300"
+        WindowStyle="SingleBorderWindow"
+        ResizeMode="CanResize"
+        WindowState="Normal"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource GK_BackgroundBrush}">
+
+    <Window.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="GothamTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Window.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        
+        <!-- Tab-Leiste -->
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Background="{StaticResource GK_BackgroundBrush}" Margin="20,12,20,0">
+            <Border BorderBrush="{StaticResource GK_AccentBrush}" BorderThickness="2" CornerRadius="3" Margin="0,0,10,0">
+                <Button x:Name="FileSearchTabButton"
+                        Content="FILE SEARCH"
+                        Style="{StaticResource GK_TabButtonStyle}"
+                        Padding="30,0"
+                        Height="40"
+                        Width="128"
+                        VerticalAlignment="Center"
+                        Click="FileSearchTab_Click"/>
+            </Border>
+            <Border BorderBrush="{StaticResource GK_AccentBrush}" BorderThickness="2" CornerRadius="3" Margin="0,0,10,0">
+                <Button x:Name="ProjectSyncTabButton"
+                        Content="PROJECT SYNC"
+                        Style="{StaticResource GK_TabButtonStyle}"
+                        Padding="30,0"
+                        Height="40"
+                        Width="128"
+                        VerticalAlignment="Center"
+                        Click="ProjectSyncTab_Click"/>
+            </Border>
+            <Border BorderBrush="{StaticResource GK_AccentBrush}" BorderThickness="2" CornerRadius="3">
+                <Button x:Name="TodoListTabButton"
+                        Content="TO-DO LIST"
+                        Style="{StaticResource GK_TabButtonStyle}"
+                        Padding="30,0"
+                        Height="40"
+                        Width="128"
+                        VerticalAlignment="Center"
+                        Click="TodoListTab_Click"/>
+            </Border>
+        </StackPanel>
+        
+        <!-- SubTabs für Project Sync -->
+        <StackPanel x:Name="ProjectSyncSubTabPanel" Grid.Row="1" Orientation="Horizontal" Margin="20,8,0,0" VerticalAlignment="Top" Visibility="Collapsed">
+            <Button x:Name="ProjectPullButton"
+                    Content="Pull Project"
+                    Style="{StaticResource GK_SubTabButtonStyle}"
+                    IsEnabled="False"
+                    Click="ProjectPullButton_Click"/>
+            <Button x:Name="ProjectPushButton"
+                    Content="Push Project"
+                    Style="{StaticResource GK_SubTabButtonStyle}"
+                    IsEnabled="True"
+                    Click="ProjectPushButton_Click"/>
+        </StackPanel>
+
+        <!-- SubTabs für To-Do List -->
+        <StackPanel x:Name="TodoListSubTabPanel" Grid.Row="1" Orientation="Horizontal" Margin="20,8,0,0" VerticalAlignment="Top" Visibility="Collapsed">
+            <Button x:Name="QuickTodosButton"
+                    Content="Quick To-Dos"
+                    Style="{StaticResource GK_SubTabButtonStyle}"
+                    IsEnabled="False"
+                    Click="QuickTodosButton_Click"/>
+            <Button x:Name="ProjectTodosButton"
+                    Content="Project To-Dos"
+                    Style="{StaticResource GK_SubTabButtonStyle}"
+                    IsEnabled="True"
+                    Click="ProjectTodosButton_Click"/>
+        </StackPanel>
+
+        <!-- Main Content Area -->
+        <Grid Grid.Row="2" Margin="20,8,20,12" MouseLeftButtonDown="MainContent_MouseLeftButtonDown">
+            <Grid x:Name="FileSearchContentGrid" Visibility="Visible" Margin="0,8,0,0" MouseLeftButtonDown="FileSearchContent_MouseLeftButtonDown">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="2*"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Left Panel: Search and Results -->
+                <Grid Grid.Column="0" Margin="0,0,20,0" MouseLeftButtonDown="LeftPanel_MouseLeftButtonDown">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Search and Filters -->
+                    <Border Grid.Row="0" 
+                            Background="{StaticResource GK_CardBackgroundBrush}" 
+                            BorderBrush="{StaticResource GK_BorderBrush}"
+                            BorderThickness="1"
+                            Padding="15"
+                            CornerRadius="3"
+                            Margin="0,0,0,20">
+                        <StackPanel>
+                            <TextBlock Text="SEARCH" Style="{StaticResource LabelText}" Margin="0,0,0,10"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox x:Name="SearchTextBox" Grid.Column="0" Margin="0,0,10,0" KeyDown="SearchTextBox_KeyDown"/>
+                                <Button x:Name="SearchButton" Grid.Column="1" Content="FIND" Click="SearchButton_Click"/>
+                            </Grid>
+
+                            <TextBlock Text="FILTERS" Style="{StaticResource LabelText}" Margin="0,20,0,10"/>
+                            <WrapPanel>
+                                <CheckBox x:Name="FoldersCheckBox" Content="Folders" IsChecked="True" Margin="0,0,20,0" Checked="AnyCheckBox_CheckedChanged" Unchecked="AnyCheckBox_CheckedChanged"/>
+                                <CheckBox x:Name="DocumentsCheckBox" Content="Documents" IsChecked="True" Margin="0,0,20,0" Checked="AnyCheckBox_CheckedChanged" Unchecked="AnyCheckBox_CheckedChanged"/>
+                                <CheckBox x:Name="ImagesCheckBox" Content="Images" IsChecked="True" Margin="0,0,20,0" Checked="AnyCheckBox_CheckedChanged" Unchecked="AnyCheckBox_CheckedChanged"/>
+                                <CheckBox x:Name="ThreeDCheckBox" Content="3D Objects" IsChecked="True" Margin="0,0,20,0" Checked="AnyCheckBox_CheckedChanged" Unchecked="AnyCheckBox_CheckedChanged"/>
+                                <CheckBox x:Name="ZipsCheckBox" Content="Zips" IsChecked="True" Margin="0,0,20,0" Checked="AnyCheckBox_CheckedChanged" Unchecked="AnyCheckBox_CheckedChanged"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- File List -->
+                    <Border Grid.Row="1" 
+                            Background="{StaticResource GK_CardBackgroundBrush}" 
+                            BorderBrush="{StaticResource GK_BorderBrush}"
+                            BorderThickness="1"
+                            Padding="15"
+                            CornerRadius="3"
+                            Margin="0,0,0,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="RESULTS" Style="{StaticResource LabelText}" Margin="0,0,0,10"/>
+                            <ListView x:Name="FileListView" Grid.Row="1"
+                                      MouseDoubleClick="FileListView_MouseDoubleClick"
+                                      ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListView.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Open in File Explorer" Click="OpenFileLocation_Click"/>
+                                        <MenuItem Header="Copy Path to Clipboard" Click="CopyPathToClipboard_Click"/>
+                                        <MenuItem Header="Open File Location" Click="OpenInFileExplorer_Click"/>
+                                        <MenuItem Header="Set as Pull Source" Click="SetAsPullSource_Click"/>
+                                    </ContextMenu>
+                                </ListView.ContextMenu>
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border MouseEnter="ListViewItem_MouseEnter" 
+                                                MouseLeave="ListViewItem_MouseLeave"
+                                                Padding="5"
+                                                Background="Transparent">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Style.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter Property="Background" Value="#1A4A90"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold"/>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Right Panel: Recommendations -->
+                <Border Grid.Column="1" Margin="20,0,0,0"
+                        Background="{StaticResource GK_CardBackgroundBrush}" 
+                        BorderBrush="{StaticResource GK_BorderBrush}"
+                        BorderThickness="1"
+                        Padding="15"
+                        CornerRadius="3"
+                        MouseLeftButtonDown="RightPanel_MouseLeftButtonDown">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="FREQUENTLY USED" Style="{StaticResource LabelText}" Margin="0,0,0,10"/>
+                            <Button Grid.Column="1" Content="CLEAR" Click="ClearRecommendations_Click" Height="25" FontSize="11" Margin="0,0,0,10" Padding="8,2"/>
+                        </Grid>
+                        <ListView x:Name="RecommendationsListView" Grid.Row="1"
+                                  MouseDoubleClick="RecommendationsListView_MouseDoubleClick"
+                                  ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListView.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="Open in File Explorer" Click="OpenFileLocation_Click"/>
+                                    <MenuItem Header="Copy Path to Clipboard" Click="CopyPathToClipboard_Click"/>
+                                    <MenuItem Header="Open File Location" Click="OpenInFileExplorer_Click"/>
+                                    <MenuItem Header="Set as Pull Source" Click="SetAsPullSource_Click"/>
+                                </ContextMenu>
+                            </ListView.ContextMenu>
+                            <ListView.ItemTemplate>
+                                <DataTemplate>
+                                    <Border MouseEnter="ListViewItem_MouseEnter" 
+                                            MouseLeave="ListViewItem_MouseLeave"
+                                            Padding="5"
+                                            Background="Transparent">
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="#1A4A90"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <TextBlock Text="{Binding Name}" Margin="5"/>
+                                    </Border>
+                                </DataTemplate>
+                            </ListView.ItemTemplate>
+                        </ListView>
+                    </Grid>
+                </Border>
+            </Grid>
+            <Grid x:Name="ProjectSyncContentGrid" Visibility="Collapsed" MouseLeftButtonDown="ProjectSyncContent_MouseLeftButtonDown"/>
+            <Grid x:Name="TodoListContentGrid" Visibility="Collapsed" MouseLeftButtonDown="TodoListContent_MouseLeftButtonDown"/>
+        </Grid>
+
+        <!-- Footer -->
+        <Border Grid.Row="3"
+                Background="{StaticResource GK_CardBackgroundBrush}"
+                Padding="10"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{StaticResource GK_BorderBrush}"
+                VerticalAlignment="Bottom">
+            <Grid>
+                <!-- Bottom right settings button -->
+                <Button x:Name="SettingsButton"
+                        Width="40" Height="40"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Click="SettingsButton_Click"
+                        Style="{StaticResource GK_GlowButtonStyle}">
+                    <Viewbox Width="24" Height="24">
+                        <Canvas Width="24" Height="24">
+                            <!-- Simple gear icon SVG path -->
+                            <Path Data="M12,2A2,2 0 0,1 14,4A2,2 0 0,1 12,6A2,2 0 0,1 10,4A2,2 0 0,1 12,2M19.43,7.34L21.17,5.6L19.76,4.19L18.02,5.93C17.5,5.68 16.97,5.5 16.41,5.41L16,3H8L7.59,5.41C7.03,5.5 6.5,5.68 5.98,5.93L4.24,4.19L2.83,5.6L4.57,7.34C4.32,7.86 4.14,8.39 4.05,8.95L2,9.36V14.64L4.05,15.05C4.14,15.61 4.32,16.14 4.57,16.66L2.83,18.4L4.24,19.81L5.98,18.07C6.5,18.32 7.03,18.5 7.59,18.59L8,21H16L16.41,18.59C16.97,18.5 17.5,18.32 18.02,18.07L19.76,19.81L21.17,18.4L19.43,16.66C19.68,16.14 19.86,15.61 19.95,15.05L22,14.64V9.36L19.95,8.95C19.86,8.39 19.68,7.86 19.43,7.34M12,8A4,4 0 0,1 16,12A4,4 0 0,1 12,16A4,4 0 0,1 8,12A4,4 0 0,1 12,8Z"
+                                  Fill="{StaticResource GK_AccentBrush}"/>
+                        </Canvas>
+                    </Viewbox>
+                </Button>
+            </Grid>
+        </Border>
+
+                <!-- Project Pull Content -->
+                <Grid x:Name="ProjectPullContentGrid" Grid.Row="2" Margin="20,8,20,12" Visibility="Collapsed" Grid.ColumnSpan="2">
+                    <Border Background="{StaticResource GK_CardBackgroundBrush}" 
+                            BorderBrush="{StaticResource GK_BorderBrush}"
+                            BorderThickness="1"
+                            Padding="20"
+                            CornerRadius="3">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Text="PULL PROJECT" Style="{StaticResource TitleText}" Margin="0,0,0,20"/>
+
+                            <!-- Source Selection -->
+                            <Border Grid.Row="1" Background="{StaticResource GK_BackgroundBrush}" Padding="15" CornerRadius="3" Margin="0,0,0,15">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="SOURCE (Google Drive)" Style="{StaticResource LabelText}" Margin="0,0,0,10"/>
+                                    <Grid Grid.Row="1">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="PullSourceTextBox" Grid.Column="0" Margin="0,0,10,0" TextChanged="PullSourceTextBox_TextChanged"/>
+                                        <Button x:Name="SelectPullFolderButton" Grid.Column="1" Content="FOLDER" Click="SelectPullFolder_Click" Margin="0,0,5,0"/>
+                                        <Button x:Name="SelectPullZipButton" Grid.Column="2" Content="ZIP" Click="SelectPullZip_Click"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <!-- Destination Selection -->
+                            <Border Grid.Row="2" Background="{StaticResource GK_BackgroundBrush}" Padding="15" CornerRadius="3" Margin="0,0,0,15">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="DESTINATION (Local)" Style="{StaticResource LabelText}" Margin="0,0,0,10"/>
+                                    <Grid Grid.Row="1">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="PullDestinationTextBox" Grid.Column="0" Margin="0,0,10,0" TextChanged="PullDestinationTextBox_TextChanged"/>
+                                        <Button x:Name="SelectPullDestinationButton" Grid.Column="1" Content="BROWSE" Click="SelectPullDestination_Click"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <!-- Pull Button -->
+                            <Button x:Name="ExecutePullButton" Grid.Row="3" Content="PULL PROJECT" 
+                                    Click="ExecutePull_Click" 
+                                    Height="40" 
+                                    Margin="0,0,0,15"
+                                    IsEnabled="False"/>
+
+                            <!-- Pull Progress -->
+                            <Border Grid.Row="4" Background="{StaticResource GK_BackgroundBrush}" Padding="15" CornerRadius="3" Margin="0,0,0,15">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="PULL PROGRESS" Style="{StaticResource LabelText}" Margin="0,0,0,10"/>
+                                    <ProgressBar x:Name="PullProgressBar" Grid.Row="1" Margin="0,0,0,10"/>
+                                    <TextBlock x:Name="PullStatusTextBlock" Grid.Row="2" Text="Ready to pull" FontSize="12" Opacity="0.8"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Project List -->
+                            <Border Grid.Row="5" Background="{StaticResource GK_BackgroundBrush}" Padding="15" CornerRadius="3">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Grid.Row="0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="PULLED PROJECTS" Style="{StaticResource LabelText}" Margin="0,0,0,10"/>
+                                        <Button Grid.Column="1" Content="CLEAR ALL" Click="ClearPulledProjects_Click" 
+                                                Height="25" FontSize="11" Margin="0,0,0,10"/>
+                                    </Grid>
+                                    <ListView x:Name="PulledProjectsListView" Grid.Row="1" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListView.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="5">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0">
+                                                        <TextBlock Text="{Binding ProjectName}" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding LocalPath}" FontSize="11" Opacity="0.7"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Content="OPEN" Click="OpenPulledProject_Click" 
+                                                            Tag="{Binding LocalPath}" Margin="10,0,0,0"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListView.ItemTemplate>
+                                    </ListView>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Project Push Content -->
+                <Grid x:Name="ProjectPushContentGrid" Grid.Row="2" Margin="20,8,20,12" Visibility="Collapsed" Grid.ColumnSpan="2">
+                    <Border Background="{StaticResource GK_CardBackgroundBrush}" 
+                            BorderBrush="{StaticResource GK_BorderBrush}"
+                            BorderThickness="1"
+                            Padding="20"
+                            CornerRadius="3">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Text="PUSH PROJECT" Style="{StaticResource TitleText}" Margin="0,0,0,20"/>
+
+                            <!-- Local Project Selection -->
+                            <Border Grid.Row="1" Background="{StaticResource GK_BackgroundBrush}" Padding="15" CornerRadius="3" Margin="0,0,0,15">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="LOCAL PROJECT" Style="{StaticResource LabelText}" Margin="0,0,0,10"/>
+                                    <Grid Grid.Row="1">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="PushLocalProjectTextBox" Grid.Column="0" Margin="0,0,10,0" TextChanged="PushLocalProjectTextBox_TextChanged"/>
+                                        <Button x:Name="SelectPushLocalProjectButton" Grid.Column="1" Content="BROWSE" Click="SelectPushLocalProject_Click"/>
+                                    </Grid>
+                                </Grid>
+                            </Border>
+
+                            <!-- Push Options -->
+                            <Border Grid.Row="2" Background="{StaticResource GK_BackgroundBrush}" Padding="15" CornerRadius="3" Margin="0,0,0,15">
+                                <StackPanel>
+                                    <TextBlock Text="PUSH OPTIONS" Style="{StaticResource LabelText}" Margin="0,0,0,10"/>
+                                    <CheckBox x:Name="OverwriteExistingCheckBox" Content="Overwrite existing files" IsChecked="True" Margin="0,0,0,5"/>
+                                    <CheckBox x:Name="IncludeHiddenFilesCheckBox" Content="Include hidden files" IsChecked="False" Margin="0,0,0,5"/>
+                                    <CheckBox x:Name="CreateBackupCheckBox" Content="Create backup before push" IsChecked="True" Margin="0,0,0,5"/>
+                                    <CheckBox x:Name="ConvertToZipCheckBox" Content="Convert local project into zip" IsChecked="True" Checked="AnyCheckBox_CheckedChanged" Unchecked="AnyCheckBox_CheckedChanged"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Push Button -->
+                            <Button x:Name="ExecutePushButton" Grid.Row="3" Content="PUSH PROJECT" 
+                                    Click="ExecutePush_Click" 
+                                    Height="40" 
+                                    Margin="0,0,0,15"
+                                    IsEnabled="False"/>
+
+                            <!-- Push Progress -->
+                            <Border Grid.Row="4" Background="{StaticResource GK_BackgroundBrush}" Padding="15" CornerRadius="3">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="Auto"/>
+                                    </Grid.RowDefinitions>
+                                    <TextBlock Grid.Row="0" Text="PUSH PROGRESS" Style="{StaticResource LabelText}" Margin="0,0,0,10"/>
+                                    <ProgressBar x:Name="PushProgressBar" Grid.Row="1" Margin="0,0,0,10"/>
+                                    <TextBlock x:Name="PushStatusTextBlock" Grid.Row="2" Text="Ready to push" FontSize="12" Opacity="0.8"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Quick To-Dos Content -->
+                <Grid x:Name="QuickTodosContentGrid" Grid.Row="2" Margin="20,8,20,12" Visibility="Collapsed" MouseLeftButtonDown="QuickTodosContent_MouseLeftButtonDown" Grid.ColumnSpan="2">
+                    <Border Background="{StaticResource GK_CardBackgroundBrush}" 
+                            BorderBrush="{StaticResource GK_BorderBrush}"
+                            BorderThickness="1"
+                            Padding="20"
+                            CornerRadius="3">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Text="QUICK TO-DOS" Style="{StaticResource TitleText}" Margin="0,0,0,20"/>
+
+                            <!-- Add New Quick Todo -->
+                            <Border Grid.Row="1" Background="{StaticResource GK_BackgroundBrush}" Padding="15" CornerRadius="3" Margin="0,0,0,15">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="QuickTodoTextBox" Grid.Column="0" Margin="0,0,10,0" 
+                                             KeyDown="QuickTodoTextBox_KeyDown" 
+                                             GotFocus="QuickTodoTextBox_GotFocus"
+                                             LostFocus="QuickTodoTextBox_LostFocus"
+                                             Text="Enter a quick to-do item..."
+                                             Foreground="Gray"/>
+                                    <Button x:Name="AddQuickTodoButton" Grid.Column="1" Content="ADD" Click="AddQuickTodo_Click"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Quick Todos List -->
+                            <Border Grid.Row="2" Background="{StaticResource GK_BackgroundBrush}" Padding="15" CornerRadius="3">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Grid.Row="0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="QUICK TASKS" Style="{StaticResource LabelText}" Margin="0,0,0,10"/>
+                                        <Button Grid.Column="1" Content="CLEAR COMPLETED" Click="ClearCompletedQuickTodos_Click" 
+                                                Height="25" FontSize="11" Margin="0,0,0,10"/>
+                                    </Grid>
+                                    <ListView x:Name="QuickTodosListView" Grid.Row="1" HorizontalContentAlignment="Stretch" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListView.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="5" HorizontalAlignment="Stretch">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                                        <CheckBox IsChecked="{Binding IsCompleted}"
+                                                             Checked="QuickTodo_CheckedChanged" 
+                                                             Unchecked="QuickTodo_CheckedChanged"
+                                                             Margin="0,0,10,0"/>
+                                                        <TextBlock Text="{Binding Text}" VerticalAlignment="Center"/>
+                                                    </StackPanel>
+                                                    <Button Grid.Column="1" Content="DELETE" Click="DeleteQuickTodo_Click"
+                                                            Tag="{Binding}" Margin="10,0,0,0" HorizontalAlignment="Right"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListView.ItemTemplate>
+                                    </ListView>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- Project To-Dos Content -->
+                <Grid x:Name="ProjectTodosContentGrid" Grid.Row="2" Margin="20,8,20,12" Visibility="Collapsed" MouseLeftButtonDown="ProjectTodosContent_MouseLeftButtonDown" Grid.ColumnSpan="2">
+                    <Border Background="{StaticResource GK_CardBackgroundBrush}" 
+                            BorderBrush="{StaticResource GK_BorderBrush}"
+                            BorderThickness="1"
+                            Padding="20"
+                            CornerRadius="3">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Text="PROJECTS" Style="{StaticResource TitleText}" Margin="0,0,0,20"/>
+
+                            <!-- Add New Project -->
+                            <Border Grid.Row="1" Background="{StaticResource GK_BackgroundBrush}" Padding="15" CornerRadius="3" Margin="0,0,0,15">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="ProjectTodoTextBox" Grid.Column="0" Margin="0,0,10,0" 
+                                             KeyDown="ProjectTodoTextBox_KeyDown" 
+                                             GotFocus="ProjectTodoTextBox_GotFocus"
+                                             LostFocus="ProjectTodoTextBox_LostFocus"
+                                             Text="Enter project name..."
+                                             Foreground="Gray"/>
+                                    <TextBox x:Name="ProjectTodoProjectTextBox" Grid.Column="1" Margin="0,0,10,0"
+                                             GotFocus="ProjectTodoProjectTextBox_GotFocus"
+                                             LostFocus="ProjectTodoProjectTextBox_LostFocus"
+                                             Text="Project description (optional)"
+                                             Foreground="Gray"/>
+                                    <TextBox x:Name="ProjectTodoPriorityTextBox" Grid.Column="2" Margin="0,0,10,0"
+                                             GotFocus="ProjectTodoPriorityTextBox_GotFocus"
+                                             LostFocus="ProjectTodoPriorityTextBox_LostFocus"
+                                             Text="Priority (1-5, optional)"
+                                             Foreground="Gray"/>
+                                    <Button x:Name="AddProjectTodoButton" Grid.Column="3" Content="ADD PROJECT" 
+                                            Click="AddProjectTodo_Click"/>
+                                </Grid>
+                            </Border>
+
+                            <!-- Project Todos List -->
+                            <Border Grid.Row="2" Background="{StaticResource GK_BackgroundBrush}" Padding="15" CornerRadius="3" Margin="0,0,0,15">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    <Grid Grid.Row="0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="PROJECTS" Style="{StaticResource LabelText}" Margin="0,0,0,10"/>
+                                        <Button Grid.Column="1" Content="CLEAR COMPLETED" Click="ClearCompletedProjectTodos_Click" 
+                                                Height="25" FontSize="11" Margin="0,0,0,10"/>
+                                    </Grid>
+                                    <ListView x:Name="ProjectTodosListView" Grid.Row="1" SelectionChanged="ProjectTodosListView_SelectionChanged" HorizontalContentAlignment="Stretch" MouseDoubleClick="ProjectTodosListView_MouseDoubleClick" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                        <ListView.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="5" HorizontalAlignment="Stretch">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto"/>
+                                                        <RowDefinition Height="Auto"/>
+                                                    </Grid.RowDefinitions>
+                                                    <!-- Main Todo Item -->
+                                                    <Grid Grid.Row="0" HorizontalAlignment="Stretch">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*"/>
+                                                            <ColumnDefinition Width="Auto"/>
+                                                        </Grid.ColumnDefinitions>
+                                                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Text}" FontWeight="SemiBold"/>
+                                                            <TextBlock Text="{Binding Project}" FontSize="11" Opacity="0.7"/>
+                                                            <TextBlock Text="{Binding Priority, StringFormat=Priority: {0}}" FontSize="11" Opacity="0.7"/>
+                                                        </StackPanel>
+                                                        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                            <Button Content="DELETE" Click="DeleteProjectTodo_Click" Tag="{Binding}" Margin="10,0,0,0" HorizontalAlignment="Right"/>
+                                                        </StackPanel>
+                                                    </Grid>
+                                                    <!-- Tasks Section -->
+                                                    <Border Grid.Row="1" Background="#1A2A2F4A" Margin="20,5,0,0" Padding="10" CornerRadius="3" Visibility="Collapsed">
+                                                        <StackPanel>
+                                                            <TextBlock Text="TASKS" Style="{StaticResource LabelText}" Margin="0,0,0,5"/>
+                                                            <ItemsControl ItemsSource="{Binding Tasks}">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate>
+                                                                        <Grid Margin="2" HorizontalAlignment="Stretch">
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="*"/>
+                                                                                <ColumnDefinition Width="Auto"/>
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                                                                <CheckBox IsChecked="{Binding IsCompleted}"
+                                                                                     Checked="Task_CheckedChanged" 
+                                                                                     Unchecked="Task_CheckedChanged"
+                                                                                     Margin="0,0,10,0"/>
+                                                                                <TextBlock Text="{Binding Text}" VerticalAlignment="Center"/>
+                                                                            </StackPanel>
+                                                                            <Button Grid.Column="1" Content="X" Click="DeleteTask_Click" Tag="{Binding}" Margin="10,0,0,0" HorizontalAlignment="Right"/>
+                                                                        </Grid>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListView.ItemTemplate>
+                                    </ListView>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+        </Grid>
+
+        <!-- Subtask Dialog -->
+        <Grid x:Name="SubtaskDialogOverlay" Grid.Row="0" Grid.RowSpan="4" Background="#80000000" Visibility="Collapsed" MouseLeftButtonDown="SubtaskDialogOverlay_MouseLeftButtonDown">
+            <Border Background="{StaticResource GK_CardBackgroundBrush}" 
+                    BorderBrush="{StaticResource GK_BorderBrush}"
+                    BorderThickness="1"
+                    Padding="20"
+                    CornerRadius="3"
+                    Width="400"
+                    Height="500"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Grid.Row="0" Text="ADD TASKS" Style="{StaticResource TitleText}" Margin="0,0,0,20"/>
+
+                    <!-- Add New Task -->
+                    <Border Grid.Row="1" Background="{StaticResource GK_BackgroundBrush}" Padding="15" CornerRadius="3" Margin="0,0,0,15">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBox x:Name="TaskTextBox" Grid.Column="0" Margin="0,0,10,0" 
+                                     KeyDown="TaskTextBox_KeyDown" 
+                                     GotFocus="TaskTextBox_GotFocus"
+                                     LostFocus="TaskTextBox_LostFocus"
+                                     Text="Enter task..."
+                                     Foreground="Gray"/>
+                            <Button x:Name="AddTaskButton" Grid.Column="1" Content="ADD" Click="AddTask_Click"/>
+                        </Grid>
+                    </Border>
+
+                    <!-- Subtasks List -->
+                    <Border Grid.Row="2" Background="{StaticResource GK_BackgroundBrush}" Padding="15" CornerRadius="3" Margin="0,0,0,15">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="CURRENT TASKS" Style="{StaticResource LabelText}" Margin="0,0,0,10"/>
+                            <ListView x:Name="TaskDialogListView" Grid.Row="1" HorizontalContentAlignment="Stretch" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Margin="5" HorizontalAlignment="Stretch">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Grid.Column="0" Orientation="Horizontal">
+                                                <CheckBox IsChecked="{Binding IsCompleted}"
+                                                     Checked="TaskDialog_CheckedChanged" 
+                                                     Unchecked="TaskDialog_CheckedChanged"
+                                                     Margin="0,0,10,0"/>
+                                                <TextBlock Text="{Binding Text}" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                            <Button Grid.Column="1" Content="DELETE" Click="DeleteTaskDialog_Click"
+                                                    Tag="{Binding}" Margin="10,0,0,0" HorizontalAlignment="Right"/>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </Grid>
+                    </Border>
+
+                    <!-- Dialog Buttons -->
+                    <StackPanel Grid.Row="3" Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button x:Name="CloseTaskDialogButton" Content="CLOSE" 
+                                Click="CloseTaskDialog_Click" 
+                                Width="100" Height="30" Margin="0,0,10,0"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</Window>
